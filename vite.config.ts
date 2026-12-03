@@ -7,7 +7,7 @@ import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
-    base: './',
+    base: '/nexgg-app/',
     plugins: [
       react(),
       tailwindcss(),

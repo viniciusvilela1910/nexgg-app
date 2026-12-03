@@ -114,6 +114,7 @@ async function startServer() {
     const {createServer: createViteServer} = await import('vite');
     const disableHmr = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
+      base: '/',
       server: {
         middlewareMode: true,
         hmr: disableHmr ? false : undefined,
@@ -142,6 +143,7 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(process.cwd(), 'dist');
+    app.use('/nexgg-app', express.static(distDir));
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distDir, 'index.html'));
