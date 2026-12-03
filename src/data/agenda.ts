@@ -2,6 +2,19 @@ import {AgendaEvent} from '../types';
 
 export const INITIAL_AGENDA_EVENTS: AgendaEvent[] = [
   {
+    id: 'agenda-rlcs-2027-england-kickoff',
+    title: 'RLCS 2027: England Club Championship - Kick-Off',
+    category: 'Campeonatos',
+    dateLabel: '9 a 13 de dezembro de 2026',
+    isoSortDate: '2026-12-09',
+    gameOrCircuit: 'RLCS 2027 · Tier-S · Londres, Inglaterra',
+    summary:
+      'Abertura presencial Tier-S da temporada RLCS 2027 em Londres reunindo 20 equipes parceiras, incluindo Gentle Mates, Team Vitality, Team Falcons e FURIA Esports.',
+    platformsOrRegion: 'Londres, Inglaterra · 20 equipes parceiras',
+    verifiedStatus: 'Destaque oficial RLCS 2027',
+    relatedGameId: 'rocket-league',
+  },
+  {
     id: 'agenda-gta-vi',
     title: 'Janela prevista de lançamento: Grand Theft Auto VI',
     category: 'Lançamentos',
@@ -68,13 +81,13 @@ export const INITIAL_AGENDA_EVENTS: AgendaEvent[] = [
   },
   {
     id: 'agenda-rlcs-world',
-    title: 'RLCS World Championship',
+    title: 'RLCS 2027 World Championship',
     category: 'Campeonatos',
-    dateLabel: 'Temporada anual',
-    isoSortDate: '2026-09-12',
-    gameOrCircuit: 'Rocket League Championship Series',
+    dateLabel: 'Temporada 2027',
+    isoSortDate: '2027-09-12',
+    gameOrCircuit: 'RLCS 2027 — Club Championship',
     summary:
-      'Decisão mundial 3v3 reunindo as equipes classificadas pelos Majors regionais da temporada.',
+      'Decisão mundial 3v3 encerrando a temporada RLCS 2027 entre as principais organizações do mundo.',
     platformsOrRegion: 'Global',
     verifiedStatus: 'Circuito oficial Psyonix / BLAST',
     relatedGameId: 'rocket-league',

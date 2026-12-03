@@ -32,6 +32,24 @@ export function AgendaTab({
     return [...base].sort((a, b) => a.isoSortDate.localeCompare(b.isoSortDate));
   }, [events, activeFilter]);
 
+  const featuredEvent = useMemo(
+    () =>
+      filteredEvents.find(
+        (ev) =>
+          ev.id === 'agenda-rlcs-2027-england-kickoff' ||
+          ev.verifiedStatus.toLowerCase().includes('destaque')
+      ) ?? null,
+    [filteredEvents]
+  );
+
+  const regularEvents = useMemo(
+    () =>
+      featuredEvent
+        ? filteredEvents.filter((ev) => ev.id !== featuredEvent.id)
+        : filteredEvents,
+    [filteredEvents, featuredEvent]
+  );
+
   function getCategoryIcon(category: AgendaCategory) {
     if (category === 'Lançamentos') return Gamepad2;
     if (category === 'Campeonatos') return Trophy;
@@ -76,6 +94,68 @@ export function AgendaTab({
         })}
       </div>
 
+      {/* Featured Major Event */}
+      {featuredEvent && (
+        <article className="rounded-3xl border border-[#9D4EDD]/45 bg-gradient-to-br from-[#16102B] via-[#100D1E] to-[#0B0B14] p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#E0AAFF]">
+              <Trophy className="h-4 w-4 text-[#C77DFF]" aria-hidden="true" />
+              <span>Próximo Grande Campeonato em Destaque · {featuredEvent.category}</span>
+            </span>
+            <span className="font-mono text-xs font-semibold text-white tabular-nums">
+              {featuredEvent.dateLabel}
+            </span>
+          </div>
+
+          <h2 className="mt-2.5 font-display text-xl font-extrabold text-white sm:text-2xl">
+            {featuredEvent.title}
+          </h2>
+          <p className="mt-1 text-xs font-medium text-[#C77DFF]">
+            {featuredEvent.gameOrCircuit} · {featuredEvent.platformsOrRegion}
+          </p>
+          <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-200">
+            {featuredEvent.summary}
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3.5">
+            <span className="flex items-center gap-1.5 text-[11px] text-slate-300">
+              <Layers className="h-3.5 w-3.5 text-[#C77DFF]" aria-hidden="true" />
+              <span>{featuredEvent.verifiedStatus}</span>
+            </span>
+
+            <div className="flex items-center gap-2">
+              {featuredEvent.relatedGameId && (
+                <button
+                  type="button"
+                  onClick={() => onSelectGame(featuredEvent.relatedGameId!)}
+                  className="min-h-[40px] rounded-xl border border-white/15 bg-[#151526] px-3.5 text-xs font-semibold text-white hover:border-[#9D4EDD]/60 whitespace-nowrap"
+                >
+                  Ver jogo
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => onToggleRadarAgenda(featuredEvent.id)}
+                className={`flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  radarAgendaIds.includes(featuredEvent.id)
+                    ? 'border-[#9D4EDD] bg-[#9D4EDD] text-white'
+                    : 'border-[#9D4EDD]/50 bg-[#9D4EDD]/20 text-[#E0AAFF] hover:bg-[#9D4EDD]/30'
+                }`}
+              >
+                {radarAgendaIds.includes(featuredEvent.id) ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <BellRing className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {radarAgendaIds.includes(featuredEvent.id) ? 'No Radar' : 'Lembrar'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </article>
+      )}
+
       {/* Events List */}
       {filteredEvents.length === 0 ? (
         <div className="rounded-3xl border border-white/8 bg-[#0E0E1A] p-8 text-center">
@@ -89,7 +169,7 @@ export function AgendaTab({
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {filteredEvents.map((ev) => {
+          {regularEvents.map((ev) => {
             const Icon = getCategoryIcon(ev.category);
             const isTracked = radarAgendaIds.includes(ev.id);
 

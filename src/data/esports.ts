@@ -18,11 +18,11 @@ export const ESPORTS_CIRCUITS: Record<EsportsTitle, EsportsCircuit> = {
     title: 'Rocket League',
     gameId: 'rocket-league',
     developer: 'Psyonix / Epic Games',
-    officialCircuit: 'Rocket League Championship Series (RLCS)',
+    officialCircuit: 'RLCS 2027 — Club Championship',
     circuitOrganizer: 'BLAST & Psyonix',
     formatSummary:
-      'Temporada anual dividida em Open Qualifiers, Majors presenciais internacionais e Campeonato Mundial 3v3.',
-    regions: ['América do Sul', 'América do Norte', 'Europa', 'MENA', 'Oceania', 'APAC'],
+      'Temporada RLCS 2027 com 20 equipes parceiras, abrindo com o England Club Championship Kick-Off em Londres (9 a 13 de dezembro de 2026) rumo aos Majors e ao Mundial.',
+    regions: ['Europa', 'América do Norte', 'América do Sul', 'MENA', 'Oceania', 'APAC'],
     accentColor: '#38BDF8',
   },
   'Counter-Strike 2': {
@@ -126,5 +126,101 @@ export const ESPORTS_CIRCUITS: Record<EsportsTitle, EsportsCircuit> = {
   },
 };
 
-// Sem dados fictícios: começa vazio até que transferências ou rumores com fonte verificada sejam registrados no Painel Administrativo.
-export const INITIAL_MARKET_ENTRIES: EsportsMarketEntry[] = [];
+export const INITIAL_MARKET_ENTRIES: EsportsMarketEntry[] = [
+  {
+    id: 'market-rlcs2027-rise-mcfc',
+    gameTitle: 'Rocket League',
+    movementType: 'Transferência confirmada',
+    playerOrCoach: 'rise',
+    fromTeam: 'Elenco anterior',
+    toTeam: 'Manchester City Esports',
+    roleOrNote:
+      'Transferência oficial da janela RLCS 2027 para atuar ao lado de TempoH após a saída de Seikoo.',
+    source: 'Anúncio oficial Manchester City Esports (Novembro/2026)',
+    date: '2026-11-12',
+  },
+  {
+    id: 'market-rlcs2027-nrg-trio',
+    gameTitle: 'Rocket League',
+    movementType: 'Jogador contratado',
+    playerOrCoach: 'Wahvey, 2Piece e frosty',
+    fromTeam: 'Elencos anteriores (NA)',
+    toTeam: 'NRG',
+    roleOrNote:
+      'Novo trio oficial da NRG para a temporada RLCS 2027, sob comando do coach adam_baguette.',
+    source: 'Comunicado oficial NRG Esports (Outubro/2026)',
+    date: '2026-10-24',
+  },
+  {
+    id: 'market-rlcs2027-atomic-daniel-sr',
+    gameTitle: 'Rocket League',
+    movementType: 'Transferência confirmada',
+    playerOrCoach: 'Atomic e Daniel',
+    fromTeam: 'NRG',
+    toTeam: 'Shopify Rebellion',
+    roleOrNote:
+      'Dupla campeã se junta a Firstkiller com o coach Satthew para a temporada RLCS 2027.',
+    source: 'Comunicado oficial Shopify Rebellion (Outubro/2026)',
+    date: '2026-10-22',
+  },
+  {
+    id: 'market-rlcs2027-vitality-trio',
+    gameTitle: 'Rocket League',
+    movementType: 'Jogador contratado',
+    playerOrCoach: 'diaz, nass e Oski',
+    fromTeam: 'Elencos anteriores',
+    toTeam: 'Team Vitality',
+    roleOrNote:
+      'Novo trio oficial da Team Vitality na RLCS 2027, liderado pelo coach Eversax.',
+    source: 'Comunicado oficial Team Vitality (Outubro/2026)',
+    date: '2026-10-20',
+  },
+  {
+    id: 'market-rlcs2027-atow-m8',
+    gameTitle: 'Rocket League',
+    movementType: 'Transferência confirmada',
+    playerOrCoach: 'Atow. (Tristan Soyez)',
+    fromTeam: 'Karmine Corp',
+    toTeam: 'Gentle Mates',
+    roleOrNote:
+      'Transferência oficial confirmada na janela RLCS 2027 para completar o trio europeu com zen e Vatira.',
+    source: 'Comunicado oficial Gentle Mates (Outubro/2026)',
+    date: '2026-10-18',
+  },
+  {
+    id: 'market-rlcs2027-vatira-m8',
+    gameTitle: 'Rocket League',
+    movementType: 'Transferência confirmada',
+    playerOrCoach: 'Vatira (Axel Touret)',
+    fromTeam: 'Karmine Corp',
+    toTeam: 'Gentle Mates',
+    roleOrNote:
+      'Transferência oficial da janela RLCS 2027 para integrar o super-elenco da Gentle Mates.',
+    source: 'Comunicado oficial Gentle Mates (Outubro/2026)',
+    date: '2026-10-18',
+  },
+  {
+    id: 'market-rlcs2027-zen-m8',
+    gameTitle: 'Rocket League',
+    movementType: 'Transferência confirmada',
+    playerOrCoach: 'zen (Alexis Bernier)',
+    fromTeam: 'Team Vitality',
+    toTeam: 'Gentle Mates',
+    roleOrNote:
+      'Transferência oficial de outubro de 2026 após ciclo de 2023–2026 na Vitality; forma trio com Vatira e Atow.',
+    source: 'Comunicado oficial Gentle Mates / Team Vitality (Outubro/2026)',
+    date: '2026-10-18',
+  },
+  {
+    id: 'market-rlcs2027-kv1-furia',
+    gameTitle: 'Rocket League',
+    movementType: 'Transferência confirmada',
+    playerOrCoach: 'kv1',
+    fromTeam: 'Elenco anterior (SAM)',
+    toTeam: 'FURIA Esports',
+    roleOrNote:
+      'Integrado em outubro de 2026 para atuar ao lado de yanxnz e Lostt na divisão sul-americana da RLCS 2027.',
+    source: 'Comunicado oficial FURIA Esports (Outubro/2026)',
+    date: '2026-10-15',
+  },
+];

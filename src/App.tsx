@@ -168,7 +168,7 @@ export default function App() {
     readStorage<string[]>('nexgg_deleted_games', [])
   );
   const [playerOverrides, setPlayerOverrides] = useState<Record<string, ProPlayer>>(() =>
-    readStorage<Record<string, ProPlayer>>('nexgg_player_overrides', {})
+    readStorage<Record<string, ProPlayer>>('nexgg_player_overrides_v2', {})
   );
   const [customPlayers, setCustomPlayers] = useState<ProPlayer[]>(() =>
     readStorage<ProPlayer[]>('nexgg_custom_players', [])
@@ -177,7 +177,7 @@ export default function App() {
     readStorage<string[]>('nexgg_deleted_players', [])
   );
   const [orgOverrides, setOrgOverrides] = useState<Record<string, EsportsOrg>>(() =>
-    readStorage<Record<string, EsportsOrg>>('nexgg_org_overrides', {})
+    readStorage<Record<string, EsportsOrg>>('nexgg_org_overrides_v2', {})
   );
   const [customOrgs, setCustomOrgs] = useState<EsportsOrg[]>(() =>
     readStorage<EsportsOrg[]>('nexgg_custom_orgs', [])
@@ -189,7 +189,7 @@ export default function App() {
     readStorage<NewsArticle[]>('nexgg_news', INITIAL_NEWS_ARTICLES)
   );
   const [marketEntries, setMarketEntries] = useState<EsportsMarketEntry[]>(() =>
-    readStorage<EsportsMarketEntry[]>('nexgg_market_entries_v2', INITIAL_MARKET_ENTRIES)
+    readStorage<EsportsMarketEntry[]>('nexgg_market_entries_v3', INITIAL_MARKET_ENTRIES)
   );
   const [agendaOverrides, setAgendaOverrides] = useState<Record<string, AgendaEvent>>(() =>
     readStorage<Record<string, AgendaEvent>>('nexgg_agenda_overrides', {})
@@ -209,13 +209,16 @@ export default function App() {
     readStorage<string[]>('nexgg_fav_players', ['player-zen', 'player-zywoo'])
   );
   const [favoriteOrgIds, setFavoriteOrgIds] = useState<string[]>(() =>
-    readStorage<string[]>('nexgg_fav_orgs', ['org-team-vitality', 'org-furia'])
+    readStorage<string[]>('nexgg_fav_orgs', ['org-gentle-mates', 'org-team-vitality', 'org-furia'])
   );
   const [radarGameIds, setRadarGameIds] = useState<string[]>(() =>
     readStorage<string[]>('nexgg_radar_games', ['gta-vi', 'subnautica-2'])
   );
   const [radarAgendaIds, setRadarAgendaIds] = useState<string[]>(() =>
-    readStorage<string[]>('nexgg_radar_agenda', ['agenda-vct-circuit'])
+    readStorage<string[]>('nexgg_radar_agenda', [
+      'agenda-rlcs-2027-england-kickoff',
+      'agenda-vct-circuit',
+    ])
   );
 
   // Community & Notifications
@@ -282,13 +285,13 @@ export default function App() {
     window.localStorage.setItem('nexgg_custom_games', JSON.stringify(customGames));
   }, [customGames]);
   useEffect(() => {
-    window.localStorage.setItem('nexgg_player_overrides', JSON.stringify(playerOverrides));
+    window.localStorage.setItem('nexgg_player_overrides_v2', JSON.stringify(playerOverrides));
   }, [playerOverrides]);
   useEffect(() => {
     window.localStorage.setItem('nexgg_custom_players', JSON.stringify(customPlayers));
   }, [customPlayers]);
   useEffect(() => {
-    window.localStorage.setItem('nexgg_org_overrides', JSON.stringify(orgOverrides));
+    window.localStorage.setItem('nexgg_org_overrides_v2', JSON.stringify(orgOverrides));
   }, [orgOverrides]);
   useEffect(() => {
     window.localStorage.setItem('nexgg_custom_orgs', JSON.stringify(customOrgs));
@@ -298,7 +301,7 @@ export default function App() {
   }, [newsArticles]);
   useEffect(() => {
     window.localStorage.setItem(
-      'nexgg_market_entries_v2',
+      'nexgg_market_entries_v3',
       JSON.stringify(marketEntries)
     );
   }, [marketEntries]);
@@ -427,7 +430,18 @@ export default function App() {
     setDeletedAgendaIds(nextDeletedAgenda);
 
     setNewsArticles(snapshot.news.map(mapNewsRow));
-    setMarketEntries(snapshot.market.map(mapMarketRow));
+
+    const supabaseMarket = snapshot.market.map(mapMarketRow);
+    const supabaseMarketMap = new Map(supabaseMarket.map((m) => [m.id, m]));
+    const baseMarketIds = new Set(INITIAL_MARKET_ENTRIES.map((m) => m.id));
+    const customMarketFromSupabase = supabaseMarket.filter(
+      (m) => !baseMarketIds.has(m.id)
+    );
+    const mergedBaseMarket = INITIAL_MARKET_ENTRIES.map(
+      (base) => supabaseMarketMap.get(base.id) || base
+    );
+    setMarketEntries([...customMarketFromSupabase, ...mergedBaseMarket]);
+
     setSupabaseSyncError('');
   }
 
@@ -975,9 +989,9 @@ export default function App() {
     setDeletedAgendaIds([]);
     setFavorites(['elden-ring', 'counter-strike-2']);
     setFavoritePlayerIds(['player-zen', 'player-zywoo']);
-    setFavoriteOrgIds(['org-team-vitality', 'org-furia']);
+    setFavoriteOrgIds(['org-gentle-mates', 'org-team-vitality', 'org-furia']);
     setRadarGameIds(['gta-vi', 'subnautica-2']);
-    setRadarAgendaIds(['agenda-vct-circuit']);
+    setRadarAgendaIds(['agenda-rlcs-2027-england-kickoff', 'agenda-vct-circuit']);
     setReviews(DEFAULT_REVIEWS);
     setNotifications(DEFAULT_NOTIFICATIONS);
     if (getSupabaseCredentials().status === 'connected') {
