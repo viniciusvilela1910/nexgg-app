@@ -1,0 +1,108 @@
+import {AgendaEvent} from '../types';
+
+export const INITIAL_AGENDA_EVENTS: AgendaEvent[] = [
+  {
+    id: 'agenda-gta-vi',
+    title: 'Janela prevista de lançamento: Grand Theft Auto VI',
+    category: 'Lançamentos',
+    dateLabel: 'Previsão 2026',
+    isoSortDate: '2026-11-19',
+    gameOrCircuit: 'Rockstar Games',
+    summary:
+      'Lançamento programado para consoles de nova geração com ambientação no estado de Leonida.',
+    platformsOrRegion: 'PlayStation, Xbox',
+    verifiedStatus: 'Anúncio oficial da publicadora',
+    relatedGameId: 'gta-vi',
+  },
+  {
+    id: 'agenda-subnautica-2',
+    title: 'Acesso antecipado previsto: Subnautica 2',
+    category: 'Lançamentos',
+    dateLabel: 'Previsão 2026',
+    isoSortDate: '2026-08-01',
+    gameOrCircuit: 'Unknown Worlds / Krafton',
+    summary:
+      'Estreia prevista com suporte cooperativo para até quatro jogadores e novo planeta oceânico.',
+    platformsOrRegion: 'PC, Xbox',
+    verifiedStatus: 'Janela oficial comunicada pela Krafton',
+    relatedGameId: 'subnautica-2',
+  },
+  {
+    id: 'agenda-vct-circuit',
+    title: 'Temporada competitiva VALORANT Champions Tour',
+    category: 'Campeonatos',
+    dateLabel: 'Ciclo Anual',
+    isoSortDate: '2026-05-15',
+    gameOrCircuit: 'VCT Americas / EMEA / Pacific / CN',
+    summary:
+      'Etapas das quatro Ligas Internacionais classificatórias para os torneios Masters e Champions.',
+    platformsOrRegion: 'Global (4 Ligas)',
+    verifiedStatus: 'Calendário oficial Riot Games',
+    relatedGameId: 'valorant',
+  },
+  {
+    id: 'agenda-cs2-major',
+    title: 'Ciclo de Majors oficiais de Counter-Strike 2',
+    category: 'Campeonatos',
+    dateLabel: 'Ciclo Semestral',
+    isoSortDate: '2026-06-10',
+    gameOrCircuit: 'Valve Regional Standings (VRS)',
+    summary:
+      'Principais campeonatos internacionais de CS2 definidos pelo ranking oficial regional da Valve.',
+    platformsOrRegion: 'Américas, Europa, Ásia',
+    verifiedStatus: 'Estrutura oficial Valve',
+    relatedGameId: 'counter-strike-2',
+  },
+  {
+    id: 'agenda-lol-worlds',
+    title: 'Campeonato Mundial de League of Legends (Worlds)',
+    category: 'Campeonatos',
+    dateLabel: 'Último trimestre',
+    isoSortDate: '2026-10-15',
+    gameOrCircuit: 'LoL Esports',
+    summary:
+      'Encerramento da temporada mundial reunindo as melhores equipes das cinco regiões principais.',
+    platformsOrRegion: 'Global',
+    verifiedStatus: 'Circuito anual Riot Games',
+    relatedGameId: 'league-of-legends',
+  },
+  {
+    id: 'agenda-rlcs-world',
+    title: 'RLCS World Championship',
+    category: 'Campeonatos',
+    dateLabel: 'Temporada anual',
+    isoSortDate: '2026-09-12',
+    gameOrCircuit: 'Rocket League Championship Series',
+    summary:
+      'Decisão mundial 3v3 reunindo as equipes classificadas pelos Majors regionais da temporada.',
+    platformsOrRegion: 'Global',
+    verifiedStatus: 'Circuito oficial Psyonix / BLAST',
+    relatedGameId: 'rocket-league',
+  },
+  {
+    id: 'agenda-cs2-updates',
+    title: 'Notas de atualização contínuas — Counter-Strike 2',
+    category: 'Atualizações',
+    dateLabel: 'Contínuo',
+    isoSortDate: '2026-04-01',
+    gameOrCircuit: 'Valve',
+    summary:
+      'Acompanhe ajustes de rotação de mapas Premier, balanceamento de economia e correções de motor Source 2 publicados pela Valve.',
+    platformsOrRegion: 'PC',
+    verifiedStatus: 'Canal oficial de atualizações',
+    relatedGameId: 'counter-strike-2',
+  },
+  {
+    id: 'agenda-fortnite-seasons',
+    title: 'Rotações de Temporada — Fortnite',
+    category: 'Atualizações',
+    dateLabel: 'Sazonal',
+    isoSortDate: '2026-04-15',
+    gameOrCircuit: 'Epic Games',
+    summary:
+      'Atualizações periódicas de mapa, arsenal competitivo e eventos integrados do ecossistema Fortnite.',
+    platformsOrRegion: 'Multiplataforma',
+    verifiedStatus: 'Calendário sazonal Epic Games',
+    relatedGameId: 'fortnite',
+  },
+];

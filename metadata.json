@@ -1,0 +1,8 @@
+{
+  "name": "NEXGG",
+  "description": "THE GAMING WORLD, CONNECTED. Catálogo mundial de jogos, cenário competitivo de esports, agenda gamer e radar em tempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
