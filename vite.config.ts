@@ -5,7 +5,9 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({command}) => {
+  const pwaBase = command === 'build' ? '/nexgg-app/' : './';
+
   return {
     base: '/nexgg-app/',
     plugins: [
@@ -14,16 +16,9 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         manifestFilename: 'manifest.json',
-        includeAssets: [
-          'favicon.ico',
-          'icon.svg',
-          'apple-touch-icon.png',
-          'pwa-192x192.png',
-          'pwa-512x512.png',
-          'pwa-maskable-512x512.png',
-        ],
+        includeAssets: [],
         manifest: {
-          id: './',
+          id: pwaBase,
           name: 'NEXGG — The Gaming World, Connected.',
           short_name: 'NEXGG',
           description:
@@ -32,25 +27,25 @@ export default defineConfig(() => {
           background_color: '#07070E',
           display: 'standalone',
           orientation: 'portrait-primary',
-          start_url: './',
-          scope: './',
+          start_url: pwaBase,
+          scope: pwaBase,
           lang: 'pt-BR',
           categories: ['games', 'entertainment', 'sports'],
           icons: [
             {
-              src: 'pwa-192x192.png',
+              src: `${pwaBase}pwa-192x192.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-512x512.png',
+              src: `${pwaBase}pwa-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-maskable-512x512.png',
+              src: `${pwaBase}pwa-maskable-512x512.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
