@@ -9,13 +9,15 @@ import {
   NewsArticle,
   ProPlayer,
 } from '../types';
+import {verifyAdminInSupabase} from '../services/supabaseClient';
 import {AdminWorkspace} from './AdminWorkspace';
 
 interface SecretAdminModalProps {
   open: boolean;
   adminToken: string | null;
   onSetAdminToken: (token: string | null) => void;
-  onClose: () => void;
+  onSetAdminPasscode: (passcode: string | null) => void;
+  supabaseSyncError?: string;
   games: Game[];
   news: NewsArticle[];
   players: ProPlayer[];
@@ -23,17 +25,18 @@ interface SecretAdminModalProps {
   agendaEvents: AgendaEvent[];
   marketEntries: EsportsMarketEntry[];
   reviews: CommunityReview[];
+  onClose: () => void;
   onSaveGame: (game: Game) => void;
-  onDeleteCustomGame: (gameId: string) => void;
-  onAddNews: (article: NewsArticle) => void;
+  onDeleteGame: (gameId: string) => void;
+  onSaveNews: (article: NewsArticle) => void;
   onDeleteNews: (newsId: string) => void;
   onSavePlayer: (player: ProPlayer) => void;
-  onDeleteCustomPlayer: (playerId: string) => void;
+  onDeletePlayer: (playerId: string) => void;
   onSaveOrg: (org: EsportsOrg) => void;
-  onDeleteCustomOrg: (orgId: string) => void;
+  onDeleteOrg: (orgId: string) => void;
   onSaveAgendaEvent: (event: AgendaEvent) => void;
   onDeleteAgendaEvent: (eventId: string) => void;
-  onAddMarketEntry: (entry: EsportsMarketEntry) => void;
+  onSaveMarketEntry: (entry: EsportsMarketEntry) => void;
   onDeleteMarketEntry: (entryId: string) => void;
   onApproveReview: (reviewId: string) => void;
   onDeleteReview: (reviewId: string) => void;
@@ -78,6 +81,8 @@ export function SecretAdminModal({
   open,
   adminToken,
   onSetAdminToken,
+  onSetAdminPasscode,
+  supabaseSyncError,
   onClose,
   games,
   news,
@@ -87,16 +92,16 @@ export function SecretAdminModal({
   marketEntries,
   reviews,
   onSaveGame,
-  onDeleteCustomGame,
-  onAddNews,
+  onDeleteGame,
+  onSaveNews,
   onDeleteNews,
   onSavePlayer,
-  onDeleteCustomPlayer,
+  onDeletePlayer,
   onSaveOrg,
-  onDeleteCustomOrg,
+  onDeleteOrg,
   onSaveAgendaEvent,
   onDeleteAgendaEvent,
-  onAddMarketEntry,
+  onSaveMarketEntry,
   onDeleteMarketEntry,
   onApproveReview,
   onDeleteReview,
@@ -143,6 +148,7 @@ export function SecretAdminModal({
             setError(data.error || 'Senha inválida.');
           } else {
             onSetAdminToken(data.token);
+            onSetAdminPasscode(trimmed);
             setPasscode('');
           }
           return;
@@ -152,11 +158,13 @@ export function SecretAdminModal({
       }
 
       if (useStaticFallback) {
-        const valid = await verifyStaticPasscode(trimmed);
+        const dbValid = await verifyAdminInSupabase(trimmed);
+        const valid = dbValid !== null ? dbValid : await verifyStaticPasscode(trimmed);
         if (!valid) {
           setError('Senha inválida.');
         } else {
           onSetAdminToken('static-session-' + Date.now());
+          onSetAdminPasscode(trimmed);
           setPasscode('');
         }
       }
@@ -289,8 +297,12 @@ export function SecretAdminModal({
             adminToken={adminToken}
             onSetAdminToken={(nextToken) => {
               onSetAdminToken(nextToken);
-              if (!nextToken) onClose();
+              if (!nextToken) {
+                onSetAdminPasscode(null);
+                onClose();
+              }
             }}
+            supabaseSyncError={supabaseSyncError}
             games={games}
             news={news}
             players={players}
@@ -299,16 +311,16 @@ export function SecretAdminModal({
             marketEntries={marketEntries}
             reviews={reviews}
             onSaveGame={onSaveGame}
-            onDeleteCustomGame={onDeleteCustomGame}
-            onAddNews={onAddNews}
+            onDeleteGame={onDeleteGame}
+            onSaveNews={onSaveNews}
             onDeleteNews={onDeleteNews}
             onSavePlayer={onSavePlayer}
-            onDeleteCustomPlayer={onDeleteCustomPlayer}
+            onDeletePlayer={onDeletePlayer}
             onSaveOrg={onSaveOrg}
-            onDeleteCustomOrg={onDeleteCustomOrg}
+            onDeleteOrg={onDeleteOrg}
             onSaveAgendaEvent={onSaveAgendaEvent}
             onDeleteAgendaEvent={onDeleteAgendaEvent}
-            onAddMarketEntry={onAddMarketEntry}
+            onSaveMarketEntry={onSaveMarketEntry}
             onDeleteMarketEntry={onDeleteMarketEntry}
             onApproveReview={onApproveReview}
             onDeleteReview={onDeleteReview}

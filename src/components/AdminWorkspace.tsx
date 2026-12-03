@@ -3,6 +3,7 @@ import {
   Building2,
   CalendarPlus,
   Check,
+  Database,
   Edit3,
   Lock,
   LogOut,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react';
 import {GAME_CATEGORIES, PLATFORMS} from '../data/categories';
 import {ESPORTS_TITLES} from '../data/esports';
+import {getSupabaseCredentials} from '../services/supabaseClient';
 import {
   AgeRating,
   AgendaCategory,
@@ -55,6 +57,7 @@ const MOVEMENT_TYPES: MarketMovementType[] = [
 interface AdminWorkspaceProps {
   adminToken: string | null;
   onSetAdminToken: (token: string | null) => void;
+  supabaseSyncError?: string;
   initialSection?: AdminSectionTab;
   prefillEsportsTitle?: EsportsTitle;
   games: Game[];
@@ -65,16 +68,16 @@ interface AdminWorkspaceProps {
   marketEntries: EsportsMarketEntry[];
   reviews: CommunityReview[];
   onSaveGame: (game: Game) => void;
-  onDeleteCustomGame: (gameId: string) => void;
-  onAddNews: (article: NewsArticle) => void;
+  onDeleteGame: (gameId: string) => void;
+  onSaveNews: (article: NewsArticle) => void;
   onDeleteNews: (newsId: string) => void;
   onSavePlayer: (player: ProPlayer) => void;
-  onDeleteCustomPlayer: (playerId: string) => void;
+  onDeletePlayer: (playerId: string) => void;
   onSaveOrg: (org: EsportsOrg) => void;
-  onDeleteCustomOrg: (orgId: string) => void;
+  onDeleteOrg: (orgId: string) => void;
   onSaveAgendaEvent: (event: AgendaEvent) => void;
   onDeleteAgendaEvent: (eventId: string) => void;
-  onAddMarketEntry: (entry: EsportsMarketEntry) => void;
+  onSaveMarketEntry: (entry: EsportsMarketEntry) => void;
   onDeleteMarketEntry: (entryId: string) => void;
   onApproveReview: (reviewId: string) => void;
   onDeleteReview: (reviewId: string) => void;
@@ -84,6 +87,7 @@ interface AdminWorkspaceProps {
 export function AdminWorkspace({
   adminToken,
   onSetAdminToken,
+  supabaseSyncError,
   initialSection = 'jogos',
   prefillEsportsTitle,
   games,
@@ -94,16 +98,16 @@ export function AdminWorkspace({
   marketEntries,
   reviews,
   onSaveGame,
-  onDeleteCustomGame,
-  onAddNews,
+  onDeleteGame,
+  onSaveNews,
   onDeleteNews,
   onSavePlayer,
-  onDeleteCustomPlayer,
+  onDeletePlayer,
   onSaveOrg,
-  onDeleteCustomOrg,
+  onDeleteOrg,
   onSaveAgendaEvent,
   onDeleteAgendaEvent,
-  onAddMarketEntry,
+  onSaveMarketEntry,
   onDeleteMarketEntry,
   onApproveReview,
   onDeleteReview,
@@ -130,7 +134,8 @@ export function AdminWorkspace({
   const [gameDescription, setGameDescription] = useState('');
   const [gameUpcoming, setGameUpcoming] = useState(false);
 
-  // News form
+  // News form (create & edit)
+  const [editingNewsId, setEditingNewsId] = useState<string>('');
   const [newsTitle, setNewsTitle] = useState('');
   const [newsCategory, setNewsCategory] = useState<NewsArticle['category']>('Esports');
   const [newsGameTitle, setNewsGameTitle] = useState('');
@@ -162,7 +167,8 @@ export function AdminWorkspace({
   const [orgFormer, setOrgFormer] = useState('');
   const [orgHistory, setOrgHistory] = useState('');
 
-  // Agenda / Championship form
+  // Agenda / Championship form (create & edit)
+  const [editingAgendaId, setEditingAgendaId] = useState<string>('');
   const [agendaTitle, setAgendaTitle] = useState('');
   const [agendaCategory, setAgendaCategory] = useState<AgendaCategory>('Campeonatos');
   const [agendaDateLabel, setAgendaDateLabel] = useState('');
@@ -172,7 +178,8 @@ export function AdminWorkspace({
   const [agendaSource, setAgendaSource] = useState('');
   const [agendaSummary, setAgendaSummary] = useState('');
 
-  // Market form
+  // Market form (create & edit)
+  const [editingMarketId, setEditingMarketId] = useState<string>('');
   const [marketGame, setMarketGame] = useState<EsportsTitle>(
     prefillEsportsTitle || 'Counter-Strike 2'
   );
@@ -184,7 +191,7 @@ export function AdminWorkspace({
   const [marketTo, setMarketTo] = useState('');
   const [marketNote, setMarketNote] = useState('');
   const [marketSource, setMarketSource] = useState('');
-  const [marketDate, setMarketDate] = useState('2026-12-02');
+  const [marketDate, setMarketDate] = useState('2026-12-03');
 
   useEffect(() => {
     setSection(initialSection);
@@ -347,25 +354,40 @@ export function AdminWorkspace({
     );
   }
 
+  function loadNewsForEdit(article: NewsArticle) {
+    setEditingNewsId(article.id);
+    setNewsTitle(article.title);
+    setNewsCategory(article.category);
+    setNewsGameTitle(article.relatedGameTitle || '');
+    setNewsSource(article.source);
+    setNewsSummary(article.summary);
+  }
+
   function handleSubmitNews(e: FormEvent) {
     e.preventDefault();
     if (!newsTitle.trim() || !newsSummary.trim() || !newsSource.trim()) return;
+    const existing = news.find((n) => n.id === editingNewsId);
     const article: NewsArticle = {
-      id: `news-${Date.now()}`,
+      id: existing ? existing.id : `news-${Date.now()}`,
       title: newsTitle.trim(),
       summary: newsSummary.trim(),
       category: newsCategory,
       relatedGameTitle: newsGameTitle.trim() || undefined,
       source: newsSource.trim(),
-      publishedAt: new Date().toLocaleDateString('pt-BR'),
+      publishedAt: existing?.publishedAt || new Date().toLocaleDateString('pt-BR'),
       isCustom: true,
     };
-    onAddNews(article);
+    onSaveNews(article);
+    setEditingNewsId('');
     setNewsTitle('');
     setNewsGameTitle('');
     setNewsSource('');
     setNewsSummary('');
-    flash(`Notícia "${article.title}" publicada na Tela Inicial.`);
+    flash(
+      existing
+        ? `Notícia "${article.title}" atualizada.`
+        : `Notícia "${article.title}" publicada na Tela Inicial.`
+    );
   }
 
   function loadPlayerForEdit(p: ProPlayer) {
@@ -487,11 +509,25 @@ export function AdminWorkspace({
     );
   }
 
+  function loadAgendaForEdit(ev: AgendaEvent) {
+    setEditingAgendaId(ev.id);
+    setAgendaTitle(ev.title);
+    setAgendaCategory(ev.category);
+    setAgendaDateLabel(ev.dateLabel);
+    setAgendaIsoDate(ev.isoSortDate);
+    setAgendaCircuit(ev.gameOrCircuit);
+    setAgendaPlatforms(ev.platformsOrRegion);
+    setAgendaSource(ev.verifiedStatus);
+    setAgendaSummary(ev.summary);
+  }
+
   function handleSubmitAgenda(e: FormEvent) {
     e.preventDefault();
     if (!agendaTitle.trim() || !agendaSummary.trim()) return;
+    const existing = agendaEvents.find((ev) => ev.id === editingAgendaId);
     const event: AgendaEvent = {
-      id: `agenda-custom-${Date.now()}`,
+      ...(existing || {}),
+      id: existing ? existing.id : `agenda-custom-${Date.now()}`,
       title: agendaTitle.trim(),
       category: agendaCategory,
       dateLabel: agendaDateLabel.trim() || agendaIsoDate,
@@ -500,23 +536,41 @@ export function AdminWorkspace({
       platformsOrRegion: agendaPlatforms.trim() || 'Global',
       verifiedStatus: agendaSource.trim() || 'Registro administrativo',
       summary: agendaSummary.trim(),
-      isCustom: true,
+      isCustom: existing ? existing.isCustom : true,
     };
     onSaveAgendaEvent(event);
+    setEditingAgendaId('');
     setAgendaTitle('');
     setAgendaDateLabel('');
     setAgendaCircuit('');
     setAgendaPlatforms('');
     setAgendaSource('');
     setAgendaSummary('');
-    flash(`Evento "${event.title}" publicado na Agenda.`);
+    flash(
+      existing
+        ? `Evento "${event.title}" atualizado na Agenda.`
+        : `Evento "${event.title}" publicado na Agenda.`
+    );
+  }
+
+  function loadMarketForEdit(entry: EsportsMarketEntry) {
+    setEditingMarketId(entry.id);
+    setMarketGame(entry.gameTitle);
+    setMarketMovementType(entry.movementType);
+    setMarketPlayer(entry.playerOrCoach);
+    setMarketFrom(entry.fromTeam);
+    setMarketTo(entry.toTeam);
+    setMarketNote(entry.roleOrNote);
+    setMarketSource(entry.source);
+    setMarketDate(entry.date);
   }
 
   function handleSubmitMarket(e: FormEvent) {
     e.preventDefault();
     if (!marketPlayer.trim() || !marketTo.trim() || !marketSource.trim()) return;
+    const existing = marketEntries.find((m) => m.id === editingMarketId);
     const entry: EsportsMarketEntry = {
-      id: `market-${Date.now()}`,
+      id: existing ? existing.id : `market-${Date.now()}`,
       gameTitle: marketGame,
       movementType: marketMovementType,
       playerOrCoach: marketPlayer.trim(),
@@ -524,21 +578,25 @@ export function AdminWorkspace({
       toTeam: marketTo.trim(),
       roleOrNote: marketNote.trim(),
       source: marketSource.trim(),
-      date: marketDate || '2026-12-02',
+      date: marketDate || '2026-12-03',
       isCustom: true,
     };
-    onAddMarketEntry(entry);
+    onSaveMarketEntry(entry);
+    setEditingMarketId('');
     setMarketPlayer('');
     setMarketFrom('');
     setMarketTo('');
     setMarketNote('');
     setMarketSource('');
     flash(
-      `${entry.movementType} registrada para ${entry.playerOrCoach} em ${entry.gameTitle}.`
+      existing
+        ? `Movimentação de ${entry.playerOrCoach} atualizada.`
+        : `${entry.movementType} registrada para ${entry.playerOrCoach} em ${entry.gameTitle}.`
     );
   }
 
   const reportedReviews = reviews.filter((r) => r.reported);
+  const supabaseCreds = getSupabaseCredentials();
 
   return (
     <div className="space-y-6">
@@ -598,6 +656,36 @@ export function AdminWorkspace({
             <LogOut className="h-3.5 w-3.5" />
             <span>Bloquear Admin</span>
           </button>
+        </div>
+      </div>
+
+      {/* Supabase Real-Time Status */}
+      <div
+        className={`flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs ${
+          supabaseCreds.status === 'connected' && !supabaseSyncError
+            ? 'border-emerald-400/30 bg-emerald-500/10 text-emerald-200'
+            : 'border-amber-400/35 bg-amber-500/10 text-amber-100'
+        }`}
+      >
+        <Database className="mt-0.5 h-4 w-4 shrink-0" />
+        <div className="min-w-0">
+          {supabaseCreds.status === 'connected' && !supabaseSyncError ? (
+            <p className="font-medium">
+              Supabase conectado em tempo real ({supabaseCreds.url}). Todas as criações, edições e exclusões sincronizam instantaneamente para todos os usuários.
+            </p>
+          ) : supabaseCreds.status !== 'connected' ? (
+            <p>
+              <strong>Configuração pendente do Supabase:</strong>{' '}
+              {supabaseCreds.status === 'invalid_key'
+                ? 'A chave pública informada é uma URL e não a chave "anon public" do Supabase. '
+                : 'A variável VITE_SUPABASE_ANON_KEY ainda não foi configurada. '}
+              Defina <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> nos Secrets / <code className="font-mono">.env</code> com a chave <code className="font-mono">anon public</code> do projeto <code className="font-mono">{supabaseCreds.url}</code> para persistir globalmente.
+            </p>
+          ) : (
+            <p>
+              <strong>Aviso de sincronização Supabase:</strong> {supabaseSyncError}
+            </p>
+          )}
         </div>
       </div>
 
@@ -826,13 +914,34 @@ export function AdminWorkspace({
               <span>Exibir em Próximos Lançamentos</span>
             </label>
 
-            <button
-              type="submit"
-              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#9D4EDD] px-5 text-xs font-semibold text-white hover:bg-[#8B3FD0]"
-            >
-              {editingGameId ? <Edit3 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-              <span>{editingGameId ? 'Salvar alterações no jogo' : 'Publicar no Catálogo'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="submit"
+                className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#9D4EDD] px-5 text-xs font-semibold text-white hover:bg-[#8B3FD0]"
+              >
+                {editingGameId ? <Edit3 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                <span>{editingGameId ? 'Salvar alterações no jogo' : 'Publicar no Catálogo'}</span>
+              </button>
+
+              {editingGameId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteGame(editingGameId);
+                    setEditingGameId('');
+                    setGameName('');
+                    setGameDev('');
+                    setGamePub('');
+                    setGameDescription('');
+                    flash('Jogo excluído do catálogo.');
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/15 px-4 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Excluir jogo selecionado</span>
+                </button>
+              )}
+            </div>
           </form>
         </div>
       )}
@@ -844,9 +953,26 @@ export function AdminWorkspace({
             onSubmit={handleSubmitNews}
             className="space-y-4 rounded-3xl border border-white/10 bg-[#0E0E1A] p-5 sm:p-6"
           >
-            <h3 className="font-display text-lg font-bold text-white">
-              Publicar Notícia Verificada
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-lg font-bold text-white">
+                {editingNewsId ? 'Editar Notícia Publicada' : 'Publicar Notícia Verificada'}
+              </h3>
+              {editingNewsId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingNewsId('');
+                    setNewsTitle('');
+                    setNewsGameTitle('');
+                    setNewsSource('');
+                    setNewsSummary('');
+                  }}
+                  className="rounded-xl border border-white/10 bg-[#141424] px-3 py-1.5 text-xs text-slate-300 hover:text-white"
+                >
+                  Cancelar edição
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <label className="block sm:col-span-2">
                 <span className="mb-1.5 block text-xs font-medium text-slate-400">
@@ -922,8 +1048,8 @@ export function AdminWorkspace({
               type="submit"
               className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#9D4EDD] px-5 text-xs font-semibold text-white hover:bg-[#8B3FD0]"
             >
-              <Plus className="h-4 w-4" />
-              <span>Publicar notícia</span>
+              {editingNewsId ? <Edit3 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              <span>{editingNewsId ? 'Salvar alterações na notícia' : 'Publicar notícia'}</span>
             </button>
           </form>
 
@@ -940,14 +1066,24 @@ export function AdminWorkspace({
                       {n.category} · {n.source} · {n.publishedAt}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteNews(n.id)}
-                    aria-label="Excluir notícia"
-                    className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:text-rose-400"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => loadNewsForEdit(n)}
+                      aria-label="Editar notícia"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:text-[#C77DFF]"
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteNews(n.id)}
+                      aria-label="Excluir notícia"
+                      className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:text-rose-400"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -1299,13 +1435,44 @@ export function AdminWorkspace({
 
       {/* 5. CAMPEONATOS / AGENDA */}
       {section === 'campeonatos' && (
-        <form
-          onSubmit={handleSubmitAgenda}
-          className="space-y-4 rounded-3xl border border-white/10 bg-[#0E0E1A] p-5 sm:p-6"
-        >
-          <h3 className="font-display text-lg font-bold text-white">
-            Cadastrar Campeonato ou Evento na Agenda
-          </h3>
+        <div className="space-y-5">
+          <form
+            onSubmit={handleSubmitAgenda}
+            className="space-y-4 rounded-3xl border border-white/10 bg-[#0E0E1A] p-5 sm:p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-lg font-bold text-white">
+                {editingAgendaId
+                  ? 'Editar Campeonato / Evento'
+                  : 'Cadastrar Campeonato ou Evento na Agenda'}
+              </h3>
+              <select
+                value={editingAgendaId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  if (!id) {
+                    setEditingAgendaId('');
+                    setAgendaTitle('');
+                    setAgendaDateLabel('');
+                    setAgendaCircuit('');
+                    setAgendaPlatforms('');
+                    setAgendaSource('');
+                    setAgendaSummary('');
+                  } else {
+                    const found = agendaEvents.find((ev) => ev.id === id);
+                    if (found) loadAgendaForEdit(found);
+                  }
+                }}
+                className="h-10 rounded-xl border border-white/10 bg-[#141424] px-3 text-xs text-white focus:outline-none"
+              >
+                <option value="">+ Criar novo evento</option>
+                {agendaEvents.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    Editar: {ev.title}
+                  </option>
+                ))}
+              </select>
+            </div>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-slate-400">
@@ -1405,25 +1572,101 @@ export function AdminWorkspace({
             />
           </label>
 
-          <button
-            type="submit"
-            className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#9D4EDD] px-5 text-xs font-semibold text-white hover:bg-[#8B3FD0]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Publicar na Agenda</span>
-          </button>
-        </form>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="submit"
+                className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#9D4EDD] px-5 text-xs font-semibold text-white hover:bg-[#8B3FD0]"
+              >
+                {editingAgendaId ? <Edit3 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                <span>{editingAgendaId ? 'Salvar alterações' : 'Publicar na Agenda'}</span>
+              </button>
+              {editingAgendaId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onDeleteAgendaEvent(editingAgendaId);
+                    setEditingAgendaId('');
+                    setAgendaTitle('');
+                    setAgendaSummary('');
+                    flash('Evento removido da Agenda.');
+                  }}
+                  className="flex min-h-[44px] items-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/15 px-4 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>Excluir evento</span>
+                </button>
+              )}
+            </div>
+          </form>
+
+          {agendaEvents.length > 0 && (
+            <div className="space-y-2">
+              {agendaEvents.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-white/8 bg-[#121220] px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">{ev.title}</p>
+                    <p className="truncate text-xs text-slate-400">
+                      {ev.category} · {ev.dateLabel} · {ev.gameOrCircuit}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => loadAgendaForEdit(ev)}
+                      aria-label={`Editar ${ev.title}`}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:text-[#C77DFF]"
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteAgendaEvent(ev.id)}
+                      aria-label={`Excluir ${ev.title}`}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:text-rose-400"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       {/* 6. MERCADO ESPORTS */}
       {section === 'mercado' && (
-        <form
-          onSubmit={handleSubmitMarket}
-          className="space-y-4 rounded-3xl border border-white/10 bg-[#0E0E1A] p-5 sm:p-6"
-        >
-          <h3 className="font-display text-lg font-bold text-white">
-            Registrar Movimentação no Mercado Esports
-          </h3>
+        <div className="space-y-5">
+          <form
+            onSubmit={handleSubmitMarket}
+            className="space-y-4 rounded-3xl border border-white/10 bg-[#0E0E1A] p-5 sm:p-6"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-lg font-bold text-white">
+                {editingMarketId
+                  ? 'Editar Movimentação no Mercado Esports'
+                  : 'Registrar Movimentação no Mercado Esports'}
+              </h3>
+              {editingMarketId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingMarketId('');
+                    setMarketPlayer('');
+                    setMarketFrom('');
+                    setMarketTo('');
+                    setMarketNote('');
+                    setMarketSource('');
+                  }}
+                  className="rounded-xl border border-white/10 bg-[#141424] px-3 py-1.5 text-xs text-slate-300 hover:text-white"
+                >
+                  Cancelar edição
+                </button>
+              )}
+            </div>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-slate-400">
@@ -1540,14 +1783,55 @@ export function AdminWorkspace({
             />
           </label>
 
-          <button
-            type="submit"
-            className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#9D4EDD] px-5 text-xs font-semibold text-white hover:bg-[#8B3FD0]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Publicar no Mercado Esports</span>
-          </button>
-        </form>
+            <button
+              type="submit"
+              className="flex min-h-[44px] items-center gap-2 rounded-xl bg-[#9D4EDD] px-5 text-xs font-semibold text-white hover:bg-[#8B3FD0]"
+            >
+              {editingMarketId ? <Edit3 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+              <span>
+                {editingMarketId ? 'Salvar alterações na movimentação' : 'Publicar no Mercado Esports'}
+              </span>
+            </button>
+          </form>
+
+          {marketEntries.length > 0 && (
+            <div className="space-y-2">
+              {marketEntries.map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-white/8 bg-[#121220] px-4 py-3"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-white">
+                      [{m.movementType}] {m.playerOrCoach} ({m.fromTeam} → {m.toTeam})
+                    </p>
+                    <p className="truncate text-xs text-slate-400">
+                      {m.gameTitle} · {m.date} · {m.source}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => loadMarketForEdit(m)}
+                      aria-label={`Editar ${m.playerOrCoach}`}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:text-[#C77DFF]"
+                    >
+                      <Edit3 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteMarketEntry(m.id)}
+                      aria-label={`Excluir ${m.playerOrCoach}`}
+                      className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:text-rose-400"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       )}
 
       {/* 7. MODERAÇÃO DA COMUNIDADE */}
@@ -1617,7 +1901,7 @@ export function AdminWorkspace({
                   <span className="truncate text-white">[Jogo] {g.name}</span>
                   <button
                     type="button"
-                    onClick={() => onDeleteCustomGame(g.id)}
+                    onClick={() => onDeleteGame(g.id)}
                     aria-label={`Excluir ${g.name}`}
                     className="text-slate-400 hover:text-rose-400"
                   >
@@ -1637,7 +1921,7 @@ export function AdminWorkspace({
                   </span>
                   <button
                     type="button"
-                    onClick={() => onDeleteCustomPlayer(p.id)}
+                    onClick={() => onDeletePlayer(p.id)}
                     aria-label={`Excluir ${p.nickname}`}
                     className="text-slate-400 hover:text-rose-400"
                   >
@@ -1655,7 +1939,7 @@ export function AdminWorkspace({
                   <span className="truncate text-white">[Equipe] {o.name}</span>
                   <button
                     type="button"
-                    onClick={() => onDeleteCustomOrg(o.id)}
+                    onClick={() => onDeleteOrg(o.id)}
                     aria-label={`Excluir ${o.name}`}
                     className="text-slate-400 hover:text-rose-400"
                   >

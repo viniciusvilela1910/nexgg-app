@@ -1,4 +1,5 @@
 import {LocalAccount} from '../types';
+import {getSupabaseCredentials} from './supabaseClient';
 
 export interface SupabaseBackendConfig {
   enabled: boolean;
@@ -18,12 +19,10 @@ export interface SupabaseBackendConfig {
 }
 
 export function getSupabaseConfig(): SupabaseBackendConfig {
-  const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined) || '';
-  const anonKey =
-    (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) || '';
+  const {url, anonKey, status} = getSupabaseCredentials();
 
   return {
-    enabled: Boolean(url && anonKey),
+    enabled: status === 'connected',
     url,
     anonKey,
     tables: {
