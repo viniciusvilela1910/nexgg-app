@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.nexgg.app",
+    "sha256_cert_fingerprints": ["B3:A6:28:1B:90:AC:46:11:B4:E4:48:32:BD:D4:6B:72:EC:F5:82:25:3A:85:F6:08:C5:5E:25:07:41:E3:80:D9"]
+  }
+}]
