@@ -40,6 +40,40 @@ interface SecretAdminModalProps {
   onResetAllData: () => void;
 }
 
+const STATIC_ADMIN_SALT = 'f4b8c2a19d3e7054a2b6c8e0f1d3a597';
+const STATIC_ADMIN_HASH = 'd3fcaaa056bd094b23ca4f9351f04580fa28c8dc72b05261d558c4de8646eb24';
+
+async function verifyStaticPasscode(passcode: string): Promise<boolean> {
+  if (!window.crypto?.subtle) return false;
+  const enc = new TextEncoder();
+  const keyMaterial = await window.crypto.subtle.importKey(
+    'raw',
+    enc.encode(passcode),
+    {name: 'PBKDF2'},
+    false,
+    ['deriveBits']
+  );
+  const bits = await window.crypto.subtle.deriveBits(
+    {
+      name: 'PBKDF2',
+      salt: enc.encode(STATIC_ADMIN_SALT),
+      iterations: 100000,
+      hash: 'SHA-256',
+    },
+    keyMaterial,
+    256
+  );
+  const hex = Array.from(new Uint8Array(bits))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  if (hex.length !== STATIC_ADMIN_HASH.length) return false;
+  let diff = 0;
+  for (let i = 0; i < hex.length; i++) {
+    diff |= hex.charCodeAt(i) ^ STATIC_ADMIN_HASH.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
 export function SecretAdminModal({
   open,
   adminToken,
@@ -91,21 +125,43 @@ export function SecretAdminModal({
     e.preventDefault();
     setError('');
     setBusy(true);
+    const trimmed = passcode.trim();
     try {
-      const res = await fetch('/api/admin/login', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({passcode: passcode.trim()}),
-      });
-      const data = (await res.json()) as {token?: string; error?: string};
-      if (!res.ok || !data.token) {
-        setError(data.error || 'Senha inválida.');
-      } else {
-        onSetAdminToken(data.token);
-        setPasscode('');
+      let useStaticFallback = false;
+      try {
+        const res = await fetch('/api/admin/login', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({passcode: trimmed}),
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (res.status === 404 || res.status === 405 || !contentType.includes('application/json')) {
+          useStaticFallback = true;
+        } else {
+          const data = (await res.json()) as {token?: string; error?: string};
+          if (!res.ok || !data.token) {
+            setError(data.error || 'Senha inválida.');
+          } else {
+            onSetAdminToken(data.token);
+            setPasscode('');
+          }
+          return;
+        }
+      } catch {
+        useStaticFallback = true;
+      }
+
+      if (useStaticFallback) {
+        const valid = await verifyStaticPasscode(trimmed);
+        if (!valid) {
+          setError('Senha inválida.');
+        } else {
+          onSetAdminToken('static-session-' + Date.now());
+          setPasscode('');
+        }
       }
     } catch {
-      setError('Não foi possível validar o acesso no servidor.');
+      setError('Não foi possível validar o acesso.');
     } finally {
       setBusy(false);
     }

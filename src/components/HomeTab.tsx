@@ -47,7 +47,7 @@ export function HomeTab({
       <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#0D0D18]">
         <div className="relative flex min-h-[260px] items-end sm:min-h-[340px] lg:min-h-[380px]">
           <img
-            src="/src/assets/images/nexgg_hero_arena_1796263162093.jpg"
+            src="./src/assets/images/nexgg_hero_arena_1796263162093.jpg"
             alt="Arena gamer futurista NEXGG"
             referrerPolicy="no-referrer"
             className="absolute inset-0 h-full w-full object-cover object-center"
